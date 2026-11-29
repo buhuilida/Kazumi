@@ -6,6 +6,7 @@ Future<void> mountHud(
   WidgetTester tester,
   Widget hud, {
   ColorScheme? colorScheme,
+  double top = 25,
 }) async {
   await tester.pumpWidget(MaterialApp(
     theme: ThemeData(colorScheme: colorScheme, useMaterial3: true),
@@ -13,7 +14,7 @@ Future<void> mountHud(
       body: Stack(
         fit: StackFit.expand,
         alignment: Alignment.topCenter,
-        children: [Positioned(top: 25, child: hud)],
+        children: [Positioned(top: top, child: hud)],
       ),
     ),
   ));
@@ -80,13 +81,15 @@ void main() {
           disableAnimations: true,
         ),
         colorScheme: colorScheme,
+        top: PlayerSpeedHud.topInset,
       );
 
       final panelFinder = find.byType(AnimatedContainer);
       final panel = tester.widget<AnimatedContainer>(panelFinder);
       final decoration = panel.decoration! as BoxDecoration;
       expect(tester.getSize(panelFinder), const Size(94, 32));
-      expect(tester.getCenter(panelFinder).dy, 41);
+      expect(tester.getTopLeft(panelFinder).dy, 12.5);
+      expect(tester.getCenter(panelFinder).dy, 28.5);
       expect(decoration.color,
           colorScheme.surfaceContainerHighest.withValues(alpha: 0.6));
       expect(tester.widget<Text>(find.text('2.0x 倍速')).style!.color,
@@ -204,7 +207,7 @@ void main() {
     }
   });
 
-  testWidgets('speed size is unchanged across orientations and pixel densities',
+  testWidgets('speed keeps size and halved top gap across device layouts',
       (tester) async {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
@@ -220,11 +223,13 @@ void main() {
             speed: 2,
             disableAnimations: true,
           ),
+          top: PlayerSpeedHud.topInset,
         );
         expect(tester.getSize(find.byType(AnimatedContainer)),
             const Size(94, 32));
         expect(tester.getCenter(find.byType(AnimatedContainer)),
-            Offset(size.width / 2, 41));
+            Offset(size.width / 2, 28.5));
+        expect(tester.getTopLeft(find.byType(AnimatedContainer)).dy, 12.5);
         expect(find.text('2.0x 倍速'), findsOneWidget);
         expect(tester.takeException(), isNull);
       }

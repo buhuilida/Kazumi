@@ -478,6 +478,9 @@ class _SeekProgressBackground extends StatelessWidget {
 }
 
 class PlayerSpeedHud extends StatefulWidget {
+  // Half the original 25 px gap from the top of the player.
+  static const double topInset = 12.5;
+
   const PlayerSpeedHud({
     super.key,
     required this.visible,
