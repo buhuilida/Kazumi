@@ -1,0 +1,46 @@
+name: HUD comparison preview
+
+on:
+  push:
+    branches: [preview/hud4-comparison]
+    paths:
+      - '.github/workflows/hud-preview.yaml'
+      - 'test/hud_issue_preview_test.dart'
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out the unmodified upstream HUD
+        uses: actions/checkout@v4
+        with:
+          repository: Predidit/Kazumi
+          ref: 66caffa212ef152f6420c869bca9aaefc17c3b3c
+          path: .hud-preview-upstream
+          sparse-checkout: lib/pages/player/player_adjustment_hud.dart
+          sparse-checkout-cone-mode: false
+      - uses: subosito/flutter-action@v2.16.0
+        with:
+          channel: stable
+      - name: Install rendering tools
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++ ffmpeg
+      - run: flutter pub get
+      - name: Render the original and hud.4 widgets
+        run: flutter test test/hud_issue_preview_test.dart --reporter expanded
+      - name: Make the demonstration GIF
+        run: >-
+          ffmpeg -y -framerate 10 -i build/hud-issue-preview/frames/frame-%03d.png
+          -filter_complex "split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=3"
+          -loop 0 build/hud-issue-preview/HUD-hud4-demo.gif
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hud4-comparison-preview
+          path: |
+            build/hud-issue-preview/*.png
+            build/hud-issue-preview/*.gif
+
