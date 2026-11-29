@@ -80,6 +80,15 @@ class _PlayerAdjustmentHudState extends State<PlayerAdjustmentHud> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final activeColor = switch (_displayType) {
+      PlayerAdjustmentHudType.brightness => colorScheme.tertiary,
+      PlayerAdjustmentHudType.volume => colorScheme.primary,
+    };
+    final inactiveColor = switch (_displayType) {
+      PlayerAdjustmentHudType.brightness => colorScheme.tertiaryContainer,
+      PlayerAdjustmentHudType.volume => colorScheme.secondaryContainer,
+    };
     final duration = widget.disableAnimations
         ? Duration.zero
         : const Duration(milliseconds: 200);
@@ -95,91 +104,102 @@ class _PlayerAdjustmentHudState extends State<PlayerAdjustmentHud> {
       });
     }
 
-    return IgnorePointer(
-      child: AnimatedOpacity(
-        opacity: widget.visible ? 1 : 0,
-        duration: duration,
-        curve: Curves.easeOutCubic,
-        child: AnimatedSlide(
-          offset: widget.visible ? Offset.zero : const Offset(0, -0.18),
-          duration: duration,
-          curve: Curves.easeOutCubic,
-          child: AnimatedScale(
-            scale: widget.visible ? 1 : 0.92,
+    // The original HUD occupied 50 px (40 px thumb + padding and border).
+    // Keep that layout slot so the thinner panel retains its vertical center.
+    return SizedBox(
+      width: 160,
+      height: 50,
+      child: Center(
+        child: IgnorePointer(
+          child: AnimatedOpacity(
+            opacity: widget.visible ? 1 : 0,
             duration: duration,
-            curve: Curves.easeOutBack,
-            // Avoid BackdropFilter/ImageFilter.blur: it can trigger Impeller
-            // native aborts when HUD saveLayers are drawn over video output.
-            // See flutter/flutter#185506.
-            child: AnimatedContainer(
+            curve: Curves.easeOutCubic,
+            child: AnimatedSlide(
+              offset: widget.visible ? Offset.zero : const Offset(0, -0.18),
               duration: duration,
               curve: Curves.easeOutCubic,
-              width: 160,
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AnimatedSwitcher(
-                    duration: duration,
-                    switchInCurve: Curves.easeOutBack,
-                    switchOutCurve: Curves.easeInCubic,
-                    transitionBuilder: (child, animation) {
-                      return ScaleTransition(
-                        scale: animation,
-                        child: FadeTransition(
-                          opacity: animation,
-                          child: child,
+              child: AnimatedScale(
+                scale: widget.visible ? 1 : 0.92,
+                duration: duration,
+                curve: Curves.easeOutBack,
+                // Avoid BackdropFilter/ImageFilter.blur: it can trigger Impeller
+                // native aborts when HUD saveLayers are drawn over video output.
+                // See flutter/flutter#185506.
+                child: AnimatedContainer(
+                  duration: duration,
+                  curve: Curves.easeOutCubic,
+                  width: 160,
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest
+                        .withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AnimatedSwitcher(
+                        duration: duration,
+                        switchInCurve: Curves.easeOutBack,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, animation) {
+                          return ScaleTransition(
+                            scale: animation,
+                            child: FadeTransition(
+                              opacity: animation,
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: Icon(
+                          _icon,
+                          key: ValueKey(_icon),
+                          color: activeColor,
+                          size: 16,
                         ),
-                      );
-                    },
-                    child: Icon(
-                      _icon,
-                      key: ValueKey(_icon),
-                      color: Colors.white,
-                      size: 16,
-                    ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween<double>(end: _progress),
+                          duration: widget.disableAnimations || snapProgress
+                              ? Duration.zero
+                              : const Duration(milliseconds: 180),
+                          curve: Curves.easeOutCubic,
+                          builder: (context, animatedProgress, child) {
+                            return LinearProgressIndicator(
+                              value: animatedProgress,
+                              minHeight: 3,
+                              color: activeColor,
+                              backgroundColor: inactiveColor,
+                              borderRadius: BorderRadius.circular(2),
+                              stopIndicatorRadius: 0,
+                              trackGap: 0,
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: 36,
+                        child: Text(
+                          '$_percent%',
+                          textAlign: TextAlign.end,
+                          maxLines: 1,
+                          style:
+                              Theme.of(context).textTheme.labelMedium?.copyWith(
+                                    color: colorScheme.onSurface,
+                                    fontSize: 12,
+                                    height: 1.2,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween<double>(end: _progress),
-                      duration: widget.disableAnimations || snapProgress
-                          ? Duration.zero
-                          : const Duration(milliseconds: 180),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, animatedProgress, child) {
-                        return LinearProgressIndicator(
-                          value: animatedProgress,
-                          minHeight: 3,
-                          color: Colors.white,
-                          backgroundColor: Colors.white24,
-                          borderRadius: BorderRadius.circular(2),
-                          stopIndicatorRadius: 0,
-                          trackGap: 0,
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 36,
-                    child: Text(
-                      '$_percent%',
-                      textAlign: TextAlign.end,
-                      maxLines: 1,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            color: Colors.white,
-                            fontSize: 12,
-                            height: 1.2,
-                            fontWeight: FontWeight.w500,
-                          ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -510,6 +530,7 @@ class _PlayerSpeedHudState extends State<PlayerSpeedHud> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final duration = widget.disableAnimations
         ? Duration.zero
         : const Duration(milliseconds: 160);
@@ -533,9 +554,13 @@ class _PlayerSpeedHudState extends State<PlayerSpeedHud> {
             child: AnimatedContainer(
               duration: duration,
               curve: Curves.easeOutCubic,
-              padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 6),
+              width: 94,
+              height: 32,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.6),
+                color:
+                    colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
@@ -543,10 +568,8 @@ class _PlayerSpeedHudState extends State<PlayerSpeedHud> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: Colors.white,
-                      fontSize: 11,
-                      height: 1.25,
-                      fontWeight: FontWeight.w500,
+                      color: colorScheme.onSurface,
+                      fontWeight: FontWeight.w700,
                     ),
               ),
             ),
