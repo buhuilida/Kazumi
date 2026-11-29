@@ -134,7 +134,7 @@ class _PlayerAdjustmentHudState extends State<PlayerAdjustmentHud> {
                       const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
                   decoration: BoxDecoration(
                     color: colorScheme.surfaceContainerHighest
-                        .withValues(alpha: 0.6),
+                        .withValues(alpha: 0.4),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
@@ -179,22 +179,6 @@ class _PlayerAdjustmentHudState extends State<PlayerAdjustmentHud> {
                               trackGap: 0,
                             );
                           },
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      SizedBox(
-                        width: 36,
-                        child: Text(
-                          '$_percent%',
-                          textAlign: TextAlign.end,
-                          maxLines: 1,
-                          style:
-                              Theme.of(context).textTheme.labelMedium?.copyWith(
-                                    color: colorScheme.onSurface,
-                                    fontSize: 12,
-                                    height: 1.2,
-                                    fontWeight: FontWeight.w500,
-                                  ),
                         ),
                       ),
                     ],

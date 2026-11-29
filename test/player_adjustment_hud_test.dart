@@ -55,16 +55,16 @@ void main() {
             : colorScheme.tertiaryContainer;
 
         expect(decoration.color,
-            colorScheme.surfaceContainerHighest.withValues(alpha: 0.6));
+            colorScheme.surfaceContainerHighest.withValues(alpha: 0.4));
         expect(decoration.border, isNull);
         expect(decoration.boxShadow, isNull);
         expect(progress.color, activeColor);
         expect(progress.backgroundColor, inactiveColor);
         expect(progress.minHeight, 3);
         expect(progress.value, closeTo(0.62, 0.0001));
+        expect(tester.getSize(find.byType(LinearProgressIndicator)).width, 116);
         expect(tester.widget<Icon>(find.byType(Icon)).color, activeColor);
-        expect(tester.widget<Text>(find.text('62%')).style!.color,
-            colorScheme.onSurface);
+        expect(find.byType(Text), findsNothing);
         expect(find.byType(Slider), findsNothing);
         expect(find.byType(BackdropFilter), findsNothing);
       });
@@ -137,6 +137,10 @@ void main() {
 
     for (final size in [
       const Size(320, 180),
+      const Size(360, 202.5),
+      const Size(390, 219.375),
+      const Size(360, 640),
+      const Size(640, 360),
       const Size(800, 600),
       const Size(1280, 720),
     ]) {
@@ -171,7 +175,7 @@ void main() {
           disableAnimations: true,
         ),
       );
-      expect(find.text('${value.round()}%'), findsOneWidget);
+      expect(find.byType(Text), findsNothing);
       expect(
         tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).duration,
         Duration.zero,
@@ -197,6 +201,33 @@ void main() {
             .value,
         closeTo(value / 100, 0.0001),
       );
+    }
+  });
+
+  testWidgets('speed size is unchanged across orientations and pixel densities',
+      (tester) async {
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    for (final pixelRatio in [1.0, 2.0, 3.0]) {
+      tester.view.devicePixelRatio = pixelRatio;
+      for (final size in [const Size(360, 640), const Size(640, 360)]) {
+        tester.view.physicalSize = size * pixelRatio;
+        await mountHud(
+          tester,
+          const PlayerSpeedHud(
+            visible: true,
+            speed: 2,
+            disableAnimations: true,
+          ),
+        );
+        expect(tester.getSize(find.byType(AnimatedContainer)),
+            const Size(94, 32));
+        expect(tester.getCenter(find.byType(AnimatedContainer)),
+            Offset(size.width / 2, 41));
+        expect(find.text('2.0x 倍速'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
     }
   });
 }
